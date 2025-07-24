@@ -15,7 +15,14 @@ BuildArch: noarch
 Patch0001: 0001-Use-xcp-ng-deps-instead-of-groups.xml.patch
 
 # adjustment to Alma10
-Patch1000: 0002-Use-EFI-almalinux.patch
+Patch0002: 0002-Use-EFI-almalinux.patch
+Patch0003: 0003-Set-GRUB-prefix-to-locate-its-modules-on-Alma10.patch
+Patch0004: 0004-Switch-grub-config-back-to-multiboot2-to-boot-on-Alm.patch
+# pr#278
+Patch1005: 0005-Force-switch-tty-to-UTF-8-not-ISO-8859-1.patch
+Patch1006: 0006-Parametrize-kernel-package-name-set-to-kernel-xcpng.patch
+Patch1007: 0007-Raise-rpm-verbosity-to-understand-scriptlet-errors.patch
+Patch1008: 0008-init-wait-up-to-120s-for-the-network-to-come-online.patch
 
 # This is where we get 'multipath.conf' from
 BuildRequires: device-mapper-multipath
@@ -205,6 +212,10 @@ echo %{large_block_capable_sr_type} > %{buildroot}/%{feature_flag_dir}/large-blo
   - Pick limited number of 8.3 patches for now:
     - xcp-ng-deps not packagegroups (possibly to reconsider)
 - Add patch to use EFI/almalinux
+- Add patch for GRUB to be able to load its payloads
+- Add patch for GRUB to be able to load its modules
+- Add (temporary) patch to apply final workarounds to installed system
+- Add patch for proper console unicode display (pr#278)
 - TEMP HACK remove dependency on device-mapper-multipath, which needs work
 - TEMP HACK depend on lvm2 not xenserver-lvm2, which needs work
 - TEMP HACK point to some multipath.conf so "make install" passes
