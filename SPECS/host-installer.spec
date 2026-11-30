@@ -1,14 +1,14 @@
-%global package_speccommit c095242384fdccdf7a0e53876282a92232b7df47
+%global package_speccommit d8932f6fe2d9f5fc84cd8dbf0be9f5d1e15a0017
 %{!?xsrel: %global xsrel 1}
-%global package_srccommit v11.1.4
+%global package_srccommit v11.1.5
 
 Summary: XenServer Installer
 Name: host-installer
-Version: 11.1.4
+Version: 11.1.5
 Release: %{?xsrel}%{?dist}
 License: GPLv2
 Group: Applications/System
-Source0: host-installer-11.1.4.tar.gz
+Source0: host-installer-11.1.5.tar.gz
 
 BuildArch: noarch
 # This is where we get 'multipath.conf' from
@@ -106,7 +106,6 @@ echo %{large_block_capable_sr_type} > %{buildroot}/%{feature_flag_dir}/large-blo
 %{installer_dir}/driver.py
 %{installer_dir}/generalui.py
 %{installer_dir}/hardware.py
-%{installer_dir}/init_constants.py
 %{installer_dir}/install.py
 %{installer_dir}/netinterface.py
 %{installer_dir}/netutil.py
@@ -133,7 +132,8 @@ echo %{large_block_capable_sr_type} > %{buildroot}/%{feature_flag_dir}/large-blo
 %{installer_dir}/common_criteria_firewall_rules
 %{installer_dir}/keymaps
 %{installer_dir}/timezones
-%config /etc/multipath.conf.disabled
+%config /etc/multipath.conf.enabled
+%config /etc/multipath.conf.ifmultiple
 /etc/dracut.conf.d/installer.conf
 
 # Feature Flags
@@ -175,6 +175,10 @@ echo %{large_block_capable_sr_type} > %{buildroot}/%{feature_flag_dir}/large-blo
 /usr/bin/systemctl disable lvm2-monitor
 
 %changelog
+* Fri Feb 13 2026 Ross Lagerwall <ross.lagerwall@citrix.com> - 11.1.5-1
+- CA-423762: Add an "if-multiple" option for device-mapper-multipath
+- CA-421841: Fail explicitly when disk is missing
+
 * Mon Dec 15 2025 Changlei Li <changlei.li@cloud.com> - 11.1.4-1
 - CA-417495 Clean NTP servers in chrony.conf when disable NTP
 - CA-421646 Recognize NTP none mode before upgrade
