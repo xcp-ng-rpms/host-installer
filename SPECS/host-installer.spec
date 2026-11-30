@@ -14,10 +14,6 @@ BuildArch: noarch
 # Mandatory patches from XCP-ng 8.3
 Patch0001: 0001-Use-xcp-ng-deps-instead-of-groups.xml.patch
 
-# adjustment to Alma10
-Patch0002: 0002-Use-EFI-almalinux.patch
-Patch0003: 0003-Set-GRUB-prefix-to-locate-its-modules-on-Alma10.patch
-Patch0004: 0004-Switch-grub-config-back-to-multiboot2-to-boot-on-Alm.patch
 # pr#278
 Patch1005: 0005-Force-switch-tty-to-UTF-8-not-ISO-8859-1.patch
 Patch1006: 0006-Parametrize-kernel-package-name-set-to-kernel-xcpng.patch
@@ -65,8 +61,12 @@ Requires: dmv-utils
 %define installer_dir /opt/xensource/installer
 %define feature_flag_dir /etc/xensource/features
 
+%if 0%{?xcpng} >= 9
+%define efi_dir /EFI/xenserver
+%else
 # we cannot change the 'almalinux' branding without rebuilding at least grub and shim
 %define efi_dir /EFI/almalinux
+%endif
 
 %define large_block_capable_sr_type largeblock
 
@@ -208,6 +208,7 @@ echo %{large_block_capable_sr_type} > %{buildroot}/%{feature_flag_dir}/large-blo
 
 %changelog
 * Tue Nov 03 2026 Yann Dirson <yann.dirson@vates.tech> - 11.2.0-1.1
+- Replace grub from almalinux to XS9 one (Philippe Coval)
 - Update to v11.2.0-1 xenserver release
   - Pick limited number of 8.3 patches for now:
     - xcp-ng-deps not packagegroups (possibly to reconsider)
