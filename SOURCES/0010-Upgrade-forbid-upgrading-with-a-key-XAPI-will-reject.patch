@@ -1,0 +1,69 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.tech>
+Date: Mon, 16 Sep 2024 15:42:57 +0200
+Subject: [PATCH] Upgrade: forbid upgrading with a key XAPI will reject
+
+XAPI now rejects the default keysize of 7.x era, which must be
+regenerated before upgrading to 8.3.  Let the installer refuse to
+initiate a situation where a Rolling Pool Upgrade would be unable to
+proceed, with not-yet-updated slaves holding the running VMs getting
+refused connection to the updated part of the pool.
+
+To be extra-safe, add a check that the key is indeed a RSA one as
+that's all current XAPI supports, this will make sure this code gets
+updated when XAPI starts supporting other key types.
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.tech>
+
+diff --git a/constants.py b/constants.py
+index 1378854..7f63164 100644
+--- a/constants.py
++++ b/constants.py
+@@ -217,3 +217,6 @@ class MultipathConfig(Enum):
+     DISABLED = 0
+     ENABLED = 1
+     IF_MULTIPLE = 2
++
++# crypto configuration
++RSA_MIN_KEY_SIZE = 2048
+diff --git a/upgrade.py b/upgrade.py
+index db98db5..7bc3581 100644
+--- a/upgrade.py
++++ b/upgrade.py
+@@ -4,6 +4,8 @@ import os
+ import re
+ import shutil
+ 
++from OpenSSL import crypto
++
+ import diskutil
+ import product
+ from xcp.version import *
+@@ -266,11 +268,24 @@ class ThirdGenUpgrader(Upgrader):
+             input_data = util.readKeyValueFile(default_storage_conf_path)
+             self.storage_type = input_data['TYPE']
+ 
++        cert_path = os.path.join(primary_fs.mount_point, "etc/xensource/xapi-ssl.pem")
++        with open(cert_path, "r") as cert_file:
++            cert_text = cert_file.read()
++        cert = crypto.load_certificate(crypto.FILETYPE_PEM, cert_text)
++        self.key_type = cert.get_pubkey().type()
++        self.key_size = cert.get_pubkey().bits()
++        logger.info("ExistingInstallation %s: certificate key type %s size %s" %
++                    (source, self.key_type, self.key_size))
++
+         primary_fs.unmount()
+ 
+     def testUpgradeForbidden(self, tool):
+         if tool.partTableType == constants.PARTITION_DOS:
+             raise RuntimeError("Upgrade from a DOS partition type is not supported.")
++        if self.key_type != crypto.TYPE_RSA:
++            raise RuntimeError("Current server certificate is not RSA, please regenerate it before upgrade.")
++        if self.key_size < constants.RSA_MIN_KEY_SIZE:
++            raise RuntimeError("Current server certificate is too small (%s bits), please regenerate before upgrade with at least %s bits." % (self.key_size, constants.MIN_KEY_SIZE))
+ 
+     prepTargetStateChanges = []
+     prepTargetArgs = ['primary-disk', 'boot-partnum', 'primary-partnum', 'logs-partnum', 'swap-partnum', 'storage-partnum']
+-- 
+2.47.3
+

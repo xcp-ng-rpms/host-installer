@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.fr>
+Date: Wed, 4 Oct 2023 15:41:56 +0200
+Subject: [PATCH] findXenSourceBackups: log any exception caught
+
+- it is bad practice to "catch any"
+- not logging anything just hides information, which can be especially
+  important here as the reason for a try/catch is not obvious (exceptions
+  thrown by XenServerBackup.__init__?)
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.fr>
+
+diff --git a/product.py b/product.py
+index b5b7b42..3375349 100644
+--- a/product.py
++++ b/product.py
+@@ -610,7 +610,8 @@ def findXenSourceBackups():
+                 if backup.version >= XENSERVER_MIN_VERSION and \
+                         backup.version <= THIS_PLATFORM_VERSION:
+                     backups.append(backup)
+-        except:
++        except Exception as ex:
++            logger.info("findXenSourceBackups caught exception for partition %s", p, exc_info=1)
+             pass
+         if b:
+             b.unmount()
+-- 
+2.47.3
+

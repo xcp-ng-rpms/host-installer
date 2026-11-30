@@ -1,0 +1,77 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.fr>
+Date: Mon, 24 Oct 2022 17:42:21 +0200
+Subject: [PATCH] answerfile: support *gpgcheck override for each <source>
+
+Global *gpgcheck flag can change the default from True to False, and these
+new flags allow to override this default on a per-source basis.
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.fr>
+
+diff --git a/answerfile.py b/answerfile.py
+index 11243f6..130d85a 100644
+--- a/answerfile.py
++++ b/answerfile.py
+@@ -262,7 +262,21 @@ class Answerfile:
+             if rtype == 'url':
+                 address = util.URL(address)
+ 
+-            results['sources'].append({'media': rtype, 'address': address})
++            # workaround getBoolAttribute() not allowing "None" as
++            # default, by using a getStrAttribute() call first to
++            # handle the default situation where the attribute is not
++            # specified
++            repo_gpgcheck = (None if getStrAttribute(i, ['repo-gpgcheck'], default=None) is None
++                             else getBoolAttribute(i, ['repo-gpgcheck']))
++            gpgcheck = (None if getStrAttribute(i, ['gpgcheck'], default=None) is None
++                        else getBoolAttribute(i, ['gpgcheck']))
++
++            results['sources'].append({
++                'media': rtype, 'address': address,
++                'repo_gpgcheck': repo_gpgcheck,
++                'gpgcheck': gpgcheck,
++            })
++            logger.log("parsed source %s" % results['sources'][-1])
+ 
+         return results
+ 
+diff --git a/backend.py b/backend.py
+index 89abd8a..ad6fa6d 100644
+--- a/backend.py
++++ b/backend.py
+@@ -331,8 +331,10 @@ def determineRepositories(answers, answers_pristine, main_repositories, update_r
+         for i in answers_pristine['sources']:
+             repos = repository.repositoriesFromDefinition(i['media'], i['address'])
+             add_repos(main_repositories, update_repositories, repos)
+-            repo_gpgcheck = answers.get('repo-gpgcheck', True)
+-            gpgcheck = answers.get('gpgcheck', True)
++            repo_gpgcheck = (answers.get('repo-gpgcheck', True) if i['repo_gpgcheck'] is None
++                             else i['repo_gpgcheck'])
++            gpgcheck = (answers.get('gpgcheck', True) if i['gpgcheck'] is None
++                        else i['gpgcheck'])
+             for repo in repos:
+                 if repo in main_repositories:
+                     repo.setRepoGpgCheck(repo_gpgcheck)
+diff --git a/doc/answerfile.txt b/doc/answerfile.txt
+index a953f7f..96e6766 100644
+--- a/doc/answerfile.txt
++++ b/doc/answerfile.txt
+@@ -120,6 +120,15 @@ Elements for 'installation' modes
+     The location of the installation repository or a Supplemental
+     Pack. There may be multiple 'source' elements.
+ 
++    Optional attributes for <source> only:
++
++      repo-gpgcheck=bool
++      gpgcheck=bool
++
++        Override the global yum gpgcheck setting, respectively for
++        repodata and RPMs, for this source only.  Only applies to
++        repositories that are not Supplemental Packs (none of which
++        are checked).
+ 
+   <bootloader location="mbr|partition">grub2|extlinux[D]|grub[D]</bootloader>?
+ 
+-- 
+2.47.3
+

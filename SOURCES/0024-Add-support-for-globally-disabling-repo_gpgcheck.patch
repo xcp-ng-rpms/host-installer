@@ -1,0 +1,128 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.fr>
+Date: Tue, 18 Oct 2022 13:01:02 +0200
+Subject: [PATCH] Add support for globally disabling repo_gpgcheck
+
+While developing and/or installing from an already-verified ISO, yum's
+repo_gpgcheck just gets in the way.  This provides a general kill-switch
+for checking repomd.xml.asc, through commandline or answerfile.
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.fr>
+
+diff --git a/answerfile.py b/answerfile.py
+index a6745a2..7d855a0 100644
+--- a/answerfile.py
++++ b/answerfile.py
+@@ -90,6 +90,7 @@ class Answerfile:
+             else:
+                 raise AnswerfileException("Unknown mode, %s" % install_type)
+ 
++            results['repo-gpgcheck'] = getBoolAttribute(self.top_node, ['repo-gpgcheck'], default=True)
+             results.update(self.parseCommon())
+         elif self.operation == 'restore':
+             results = self.parseRestore()
+diff --git a/backend.py b/backend.py
+index f2c7bf8..ae8a526 100644
+--- a/backend.py
++++ b/backend.py
+@@ -331,6 +331,10 @@ def determineRepositories(answers, answers_pristine, main_repositories, update_r
+         for i in answers_pristine['sources']:
+             repos = repository.repositoriesFromDefinition(i['media'], i['address'])
+             add_repos(main_repositories, update_repositories, repos)
++            repo_gpgcheck = answers.get('repo-gpgcheck', True)
++            for repo in repos:
++                if repo in main_repositories:
++                    repo.setRepoGpgCheck(repo_gpgcheck)
+ 
+     # A single source coming from an interactive install
+     if 'source-media' in answers_pristine and 'source-address' in answers_pristine:
+diff --git a/doc/answerfile.txt b/doc/answerfile.txt
+index 9746b36..f1df47c 100644
+--- a/doc/answerfile.txt
++++ b/doc/answerfile.txt
+@@ -34,6 +34,21 @@ Restore:
+   ...
+ </restore>
+ 
++
++Common Attributes
++-----------------
++
++  repo-gpgcheck="false"
++
++    Disable check of repodata signature (`repo_gpgcheck=0` in
++    `yum.conf`), for all yum repositories that are not Supplemental
++    Packs (none of which are checked). Don't use this for a network
++    install of a production server, and make sure to verify the
++    authenticity of your install media through other means.
++
++    Validity: any <installation> operation.
++
++
+ Elements common to all answerfiles, both 'installation' and 'restore'
+ ---------------------------------------------------------------------
+ 
+diff --git a/doc/parameters.txt b/doc/parameters.txt
+index 433bf9f..36b190e 100644
+--- a/doc/parameters.txt
++++ b/doc/parameters.txt
+@@ -233,3 +233,8 @@ Installer
+   --cc-preparations
+ 
+     Prepare configuration for common criteria security.
++
++
++  --no-repo-gpgcheck
++
++    Disable check of repodata signature, for all yum repositories.
+diff --git a/install.py b/install.py
+index bb2c0d7..db75a95 100755
+--- a/install.py
++++ b/install.py
+@@ -131,6 +131,9 @@ def go(ui, args, answerfile_address, answerfile_script):
+             constants.CC_PREPARATIONS = True
+         elif opt == "--mount":
+             disktools.DeviceMounter.addMountPoints(val)
++        elif opt == "--no-repo-gpgcheck":
++            results['repo-gpgcheck'] = False
++            logger.log("Yum gpg check of repository disabled on command-line")
+ 
+     if boot_console and not serial_console:
+         serial_console = boot_console
+diff --git a/repository.py b/repository.py
+index 49a06cf..130da3f 100644
+--- a/repository.py
++++ b/repository.py
+@@ -245,6 +245,7 @@ class MainYumRepository(YumRepositoryWithInfo):
+         super(MainYumRepository, self).__init__(accessor)
+         self._identifier = MAIN_REPOSITORY_NAME
+         self.keyfiles = []
++        self._repo_gpg_check = True
+ 
+         def get_name_version(config_parser, section, name_key, vesion_key):
+             name, version = None, None
+@@ -316,9 +317,9 @@ class MainYumRepository(YumRepositoryWithInfo):
+                 outfh.write(infh.read())
+                 return """
+ gpgcheck=1
+-repo_gpgcheck=1
++repo_gpgcheck=%s
+ gpgkey=file://%s
+-""" % (key_path)
++""" % (int(self._repo_gpg_check), key_path)
+             finally:
+                 if infh:
+                     infh.close()
+@@ -354,6 +355,9 @@ gpgkey=file://%s
+             branding['product-build'] = self._build_number
+         return branding
+ 
++    def setRepoGpgCheck(self, value):
++        logger.log("%s: setRepoGpgCheck(%s)" % (self, value))
++        self._repo_gpg_check = value
+ 
+ class UpdateYumRepository(YumRepositoryWithInfo):
+     """Represents a Yum repository containing packages and associated meta data for an update."""
+-- 
+2.47.3
+

@@ -1,0 +1,54 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.tech>
+Date: Fri, 28 Mar 2025 18:24:06 +0100
+Subject: [PATCH] backend: call determineRepositories() before
+ getPrepSequence()
+
+The former actually does some checks which can cause an upgrade to abort
+(although with very low probability), and running the latter first would
+leave a host in a broken state, in need for a Restore before attempting
+a new upgrade.
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.tech>
+
+diff --git a/backend.py b/backend.py
+index 2d06847..6db3824 100644
+--- a/backend.py
++++ b/backend.py
+@@ -407,9 +407,17 @@ def performInstallation(answers, ui_package, interactive):
+     if answers['install-type'] == INSTALL_TYPE_REINSTALL and 'net-admin-bridge' not in answers:
+         raise RuntimeError("Missing 'net-admin-bridge' in answers")
+ 
++    # A list needs to be used rather than a set since the order of updates is
++    # important.  However, since the same repository might exist in multiple
++    # locations or the same location might be listed multiple times, care is
++    # needed to ensure that there are no duplicates.
++    main_repositories = []
++    update_repositories = []
++    answers_pristine = answers.copy()
++    determineRepositories(answers, answers_pristine, main_repositories, update_repositories)
++
+     # perform installation:
+     prep_seq = getPrepSequence(answers, interactive)
+-    answers_pristine = answers.copy()
+     executeSequence(prep_seq, "Preparing for installation...", answers, ui_package, False)
+ 
+     # install from main repositories:
+@@ -423,14 +431,6 @@ def performInstallation(answers, ui_package, interactive):
+ 
+     answers['installed-repos'] = {}
+ 
+-    # A list needs to be used rather than a set since the order of updates is
+-    # important.  However, since the same repository might exist in multiple
+-    # locations or the same location might be listed multiple times, care is
+-    # needed to ensure that there are no duplicates.
+-    main_repositories = []
+-    update_repositories = []
+-    determineRepositories(answers, answers_pristine, main_repositories, update_repositories)
+-
+     handleMainRepos(main_repositories, answers)
+     if update_repositories:
+         handleRepos(update_repositories, answers)
+-- 
+2.47.3
+

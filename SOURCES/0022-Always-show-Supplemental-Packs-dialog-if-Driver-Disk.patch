@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.fr>
+Date: Wed, 18 Oct 2023 16:04:42 +0200
+Subject: [PATCH] Always show Supplemental Packs dialog if Driver Disks are
+ used.
+
+In interactive mode, when Driver Disks are used as local media, they
+must *also* be installed as Supplemental Packs after installation.
+This change remembers the use of Driver Disks and makes sure the
+question is asked, even when the supplemental-packs feature is
+disabled.
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.fr>
+
+diff --git a/backend.py b/backend.py
+index 6db3824..f2c7bf8 100644
+--- a/backend.py
++++ b/backend.py
+@@ -441,7 +441,8 @@ def performInstallation(answers, ui_package, interactive):
+         if r.accessor().canEject():
+             r.accessor().eject()
+ 
+-    if interactive and constants.HAS_SUPPLEMENTAL_PACKS:
++    if interactive and (constants.HAS_SUPPLEMENTAL_PACKS or
++                        "driver-repos" in answers):
+         # Add supp packs in a loop
+         while True:
+             media_ans = dict(answers_pristine)
+diff --git a/doc/features.txt b/doc/features.txt
+index ed0f8f1..affb81d 100644
+--- a/doc/features.txt
++++ b/doc/features.txt
+@@ -15,6 +15,10 @@ Currently available feature flags are:
+     This only impacts the UI, the <source> answerfile construct still
+     allows to include supplemental packs without this feature flag.
+ 
++    This also has no impact if users previously load a driver disk:
++    they will get the opportunity to insert it again to get the driver
++    installed on the host.
++
+   driver-disks
+ 
+     Allows users to load additional drivers in the installer environment.
+diff --git a/tui/installer/screens.py b/tui/installer/screens.py
+index 4f6d96b..ec5376d 100644
+--- a/tui/installer/screens.py
++++ b/tui/installer/screens.py
+@@ -91,6 +91,9 @@ Please make sure you have backed up any data you wish to preserve before proceed
+             load_driver(driver_answers)
+             tui.update_help_line([None, "<F9> load driver"])
+ 
++    if driver_answers['driver-repos']:
++        answers['driver-repos'] = driver_answers['driver-repos']
++
+     tui.screen.popHelpLine()
+ 
+     if button == 'reboot':
+-- 
+2.47.3
+

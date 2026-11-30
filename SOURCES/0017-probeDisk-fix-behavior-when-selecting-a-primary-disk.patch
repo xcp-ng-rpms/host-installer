@@ -1,0 +1,141 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.tech>
+Date: Tue, 16 Jun 2026 11:11:17 +0200
+Subject: [PATCH] probeDisk: fix behavior when selecting a primary disk
+ included in a raid
+
+When an install with a local SR on a raid device pre-exists, selecting a
+member of that RAID probed that device directly, and sfdisk would report
+partitions to analyze, which the kernel filtered out because of the RAID.
+This caused failure to access those partitions through unavailable block
+devices.
+
+Since the goal here is to warn the user of possible data loss, scan the
+RAID device for SR instead.
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.tech>
+
+diff --git a/diskutil.py b/diskutil.py
+index 195f958..e657111 100644
+--- a/diskutil.py
++++ b/diskutil.py
+@@ -525,7 +525,11 @@ STORAGE_LVM = 1
+ STORAGE_OTHER = 2
+ STORAGE_GFS2 = 3
+ 
+-def probeDisk(device):
++RAID_MEMBERS_PROBE_MEMBER = "probe member"
++RAID_MEMBERS_DONT_PROBE = "don't probe"
++RAID_MEMBERS_PROBE_RAID = "probe raid"
++
++def probeDisk(device, raid_members):
+     """Examines device and reports the apparent presence of a XenServer installation and/or related usage
+     Returns a Disk object with XenServer partitions and state (boot, root, storage, logs, swap)
+ 
+@@ -539,10 +543,23 @@ def probeDisk(device):
+         swap is a tuple of True or False and the partition device
+     """
+ 
+-    logger.debug("probeDisk(%r)", device)
++    logger.debug("probeDisk(%r, raid_members = %r)", device, raid_members)
++
+     disk = Disk(device)
+     possible_srs = set()
+ 
++    # if part of assembled raid, must check raid instead
++    raids = getMdDevicesUsing([device])
++    if raid_members == RAID_MEMBERS_DONT_PROBE and raids:
++        logger.info("%s is part of a raid device, not probing further", device)
++        return disk
++    if len(raids) > 1:
++        raise RuntimeError("Device %s is used by several MD devices (%s), fix this first"
++                           % (devices, ', '.join(raids)))
++    if raid_members == RAID_MEMBERS_PROBE_RAID and raids:
++        logger.info("%s is part of a raid device, probing %s", device, raids[0])
++        return probeDisk(raids[0], raid_members = RAID_MEMBERS_PROBE_RAID)
++
+     tool = PartitionTool(device)
+     tool.dump()
+     for num, part in tool.items():
+diff --git a/product.py b/product.py
+index 18ec2b4..17c1c28 100644
+--- a/product.py
++++ b/product.py
+@@ -646,7 +646,7 @@ def findXenSourceProducts():
+     for disk_device in diskutil.getQualifiedDiskList():
+         inst = None
+         try:
+-            disk = diskutil.probeDisk(disk_device)
++            disk = diskutil.probeDisk(disk_device, raid_members = diskutil.RAID_MEMBERS_DONT_PROBE)
+             if disk.root[0] == diskutil.INSTALL_RETAIL:
+                 inst = ExistingRetailInstallation(disk_device, disk.boot[1], disk.root[1], disk.state[1], disk.storage)
+         except Exception as e:
+diff --git a/report.py b/report.py
+index 019dc35..1e0f321 100644
+--- a/report.py
++++ b/report.py
+@@ -67,7 +67,7 @@ def disk_more_info(context):
+     if not context: return True
+ 
+     usage = 'unknown'
+-    disk = diskutil.probeDisk(context)
++    disk = diskutil.probeDisk(context, raid_members = diskutil.RAID_MEMBERS_DONT_PROBE)
+     if disk.root[0]:
+         usage = "%s installation" % (PRODUCT_BRAND or PLATFORM_NAME)
+     elif disk.storage[0]:
+@@ -92,7 +92,7 @@ def get_local_disk(answers):
+         (vendor, model, size) = diskutil.getExtendedDiskInfo(de)
+         # determine current usage
+         target_is_sr[de] = False
+-        disk = diskutil.probeDisk(de)
++        disk = diskutil.probeDisk(de, raid_members = diskutil.RAID_MEMBERS_DONT_PROBE)
+         if disk.storage[0]:
+             target_is_sr[de] = True
+         (vendor, model, size) = diskutil.getExtendedDiskInfo(de)
+diff --git a/restore.py b/restore.py
+index b6e1527..d8f8937 100644
+--- a/restore.py
++++ b/restore.py
+@@ -23,7 +23,7 @@ def restoreFromBackup(backup, progress=lambda x: ()):
+     bootlabel = None
+     disk = backup.root_disk
+     tool = PartitionTool(disk)
+-    dsk = diskutil.probeDisk(disk)
++    dsk = diskutil.probeDisk(disk, raid_members = diskutil.RAID_MEMBERS_PROBE_MEMBER)
+     create_sr_part = dsk.storage[0] is not None
+     primary_partnum, backup_partnum, _, boot_partnum, logs_partnum, swap_partnum = backend.partitionTargetDisk(disk, None, constants.PRESERVE_IF_UTILITY, create_sr_part)
+ 
+diff --git a/tui/installer/screens.py b/tui/installer/screens.py
+index fe3d77d..4f6d96b 100644
+--- a/tui/installer/screens.py
++++ b/tui/installer/screens.py
+@@ -720,7 +720,7 @@ def disk_more_info(context):
+     if not context: return True
+ 
+     usage = 'unknown'
+-    disk = diskutil.probeDisk(context)
++    disk = diskutil.probeDisk(context, raid_members = diskutil.RAID_MEMBERS_DONT_PROBE)
+     if disk.root[0]:
+         usage = "%s installation" % MY_PRODUCT_BRAND
+     elif disk.storage[0]:
+@@ -802,7 +802,7 @@ You may need to change your system settings to boot from this disk.""" % (MY_PRO
+ 
+     # entry contains the 'de' part of the tuple passed in
+     # determine current usage
+-    disk = diskutil.probeDisk(entry)
++    disk = diskutil.probeDisk(entry, raid_members = diskutil.RAID_MEMBERS_PROBE_RAID)
+     if disk.storage[0]:
+         if confirm_disk_erase(entry) == 'no':
+             return REPEAT_STEP
+@@ -910,7 +910,7 @@ def select_guest_disks(answers):
+         if i == answers['primary-disk']:
+             continue
+ 
+-        disk = diskutil.probeDisk(i)
++        disk = diskutil.probeDisk(i, raid_members = diskutil.RAID_MEMBERS_PROBE_RAID)
+         if disk.storage[0]:
+             if confirm_disk_erase(i) == 'no':
+                 return REPEAT_STEP
+-- 
+2.47.3
+

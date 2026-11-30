@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.tech>
+Date: Mon, 15 Jun 2026 18:05:43 +0200
+Subject: [PATCH] logging: log full debug info
+
+There are debug traces in the code, but no way to see them without
+modifying the code.  They're not even intrusive enough to justify filtering
+them out by default.
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.tech>
+
+diff --git a/init b/init
+index 71d305d..3b5cfe0 100755
+--- a/init
++++ b/init
+@@ -90,7 +90,7 @@ def sig_term(x, y):
+ def main(args):
+     # log to tty3
+     logger.openLog('/dev/tty3')
+-    logger.openLog('/tmp/install-log')
++    logger.openLog('/tmp/install-log', level=logger.logging.DEBUG)
+ 
+     tty = None
+     signal.signal(signal.SIGTERM, sig_term)
+-- 
+2.47.3
+

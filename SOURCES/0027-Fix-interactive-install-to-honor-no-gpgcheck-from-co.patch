@@ -1,0 +1,93 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.fr>
+Date: Mon, 14 Nov 2022 11:15:43 +0100
+Subject: [PATCH] Fix interactive install to honor no-*gpgcheck from
+ commandline
+
+When originally implementing the per-source gpgcheck flags in
+answerfile[1], the full code was moved to an anwerfile-only location,
+breaking the original interactive-install implementation (and then
+following code review[2] the working code for interactive install
+disappeared further from the patch series).
+
+This moves the Repository flag-setting to `add_repos()` common code,
+while leaving the flag computation to the caller, since only the
+answerfile case has to do any non-trivial logic.
+
+- [1] https://github.com/xcp-ng/host-installer/commit/06b700789f2c22d1c78285f9583937511e4d3c07
+- [2] https://github.com/xcp-ng/host-installer/pull/2#discussion_r1012080594
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.fr>
+
+diff --git a/backend.py b/backend.py
+index ad6fa6d..c65c6ed 100644
+--- a/backend.py
++++ b/backend.py
+@@ -309,7 +309,7 @@ def executeSequence(sequence, seq_name, answers, ui, cleanup):
+             del answers['cleanup']
+ 
+ def determineRepositories(answers, answers_pristine, main_repositories, update_repositories):
+-    def add_repos(main_repositories, update_repositories, repos):
++    def add_repos(main_repositories, update_repositories, repos, repo_gpgcheck, gpgcheck):
+         """Add repositories to the appropriate list, ensuring no duplicates,
+         that the main repository is at the beginning, and that the order of the
+         rest is maintained."""
+@@ -326,28 +326,28 @@ def determineRepositories(answers, answers_pristine, main_repositories, update_r
+                 else:
+                     repo_list.append(repo)
+ 
++                if repo_list is main_repositories: # i.e., if repo is a "main repository"
++                    repo.setRepoGpgCheck(repo_gpgcheck)
++                    repo.setGpgCheck(gpgcheck)
++
++    default_repo_gpgcheck = answers.get('repo-gpgcheck', True)
++    default_gpgcheck = answers.get('gpgcheck', True)
+     # A list of sources coming from the answerfile
+     if 'sources' in answers_pristine:
+         for i in answers_pristine['sources']:
+             repos = repository.repositoriesFromDefinition(i['media'], i['address'])
+-            add_repos(main_repositories, update_repositories, repos)
+-            repo_gpgcheck = (answers.get('repo-gpgcheck', True) if i['repo_gpgcheck'] is None
+-                             else i['repo_gpgcheck'])
+-            gpgcheck = (answers.get('gpgcheck', True) if i['gpgcheck'] is None
+-                        else i['gpgcheck'])
+-            for repo in repos:
+-                if repo in main_repositories:
+-                    repo.setRepoGpgCheck(repo_gpgcheck)
+-                    repo.setGpgCheck(gpgcheck)
++            repo_gpgcheck = default_repo_gpgcheck if i['repo_gpgcheck'] is None else i['repo_gpgcheck']
++            gpgcheck = default_gpgcheck if i['gpgcheck'] is None else i['gpgcheck']
++            add_repos(main_repositories, update_repositories, repos, repo_gpgcheck, gpgcheck)
+ 
+     # A single source coming from an interactive install
+     if 'source-media' in answers_pristine and 'source-address' in answers_pristine:
+         repos = repository.repositoriesFromDefinition(answers_pristine['source-media'], answers_pristine['source-address'])
+-        add_repos(main_repositories, update_repositories, repos)
++        add_repos(main_repositories, update_repositories, repos, default_repo_gpgcheck, default_gpgcheck)
+ 
+     for media, address in answers_pristine['extra-repos']:
+         repos = repository.repositoriesFromDefinition(media, address)
+-        add_repos(main_repositories, update_repositories, repos)
++        add_repos(main_repositories, update_repositories, repos, default_repo_gpgcheck, default_gpgcheck)
+ 
+     if not main_repositories or main_repositories[0].identifier() != MAIN_REPOSITORY_NAME:
+         raise RuntimeError("No main repository found")
+diff --git a/install.py b/install.py
+index f336137..ae1fc47 100755
+--- a/install.py
++++ b/install.py
+@@ -138,6 +138,11 @@ def go(ui, args, answerfile_address, answerfile_script):
+             results['gpgcheck'] = False
+             logger.log("Yum gpg check of RPMs disabled on command-line")
+ 
++    if (('gpgcheck' in results or 'repo-gpgcheck' in results) and
++        (answerfile_address or answerfile_script)):
++        raise RuntimeError("Using answerfile, gpgcheck settings on CLI would be ignored.  "
++                           "Set them inside answerfile instead.")
++
+     if boot_console and not serial_console:
+         serial_console = boot_console
+         boot_serial = True
+-- 
+2.47.3
+

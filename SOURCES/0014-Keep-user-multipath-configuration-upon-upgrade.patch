@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BenjiReis <benjamin.reis@vates.fr>
+Date: Mon, 17 Jul 2023 10:55:40 +0200
+Subject: [PATCH] Keep user multipath configuration upon upgrade
+
+All files matchin `custom.*\.conf` will be kept
+upon upgrade.
+
+See: https://github.com/xapi-project/sm/pull/600
+
+Signed-off-by: BenjiReis <benjamin.reis@vates.fr>
+
+diff --git a/upgrade.py b/upgrade.py
+index 7bc3581..6927fa1 100644
+--- a/upgrade.py
++++ b/upgrade.py
+@@ -545,6 +545,9 @@ class ThirdGenUpgrader(Upgrader):
+         # XAPI firewall-port plugin
+         restore_list += ['etc/sysconfig/iptables']
+ 
++        # Keep user multipath configuration
++        restore_list += [{'dir': 'etc/multipath/conf.d', 're': re.compile(r'custom.*\.conf')}]
++
+         return restore_list
+ 
+     completeUpgradeArgs = ['mounts', 'installation-to-overwrite', 'primary-disk', 'backup-partnum', 'logs-partnum', 'net-admin-interface', 'net-admin-bridge', 'net-admin-configuration']
+-- 
+2.47.3
+

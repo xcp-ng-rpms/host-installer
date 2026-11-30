@@ -1,0 +1,72 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.fr>
+Date: Wed, 4 Oct 2023 14:48:31 +0200
+Subject: [PATCH] findXenSourceBackups: refactor and log reason for ignoring
+
+Previous code structure was that of 2 nested if's, with nominal code
+path being in the positive branch of each if.  Adding another
+condition will bring a need for logging the reason to ignore a backup,
+but doing that by converting inner `if` to an `elif` chain (arguably
+the simplest modification) would bring the nominal code path to switch
+to the negative/last branch of the inner `elif` chain.  At the same
+time, the outer `if` would not seem special enough to deserve it
+special place (and the cyclomatic complexity).
+
+This commit leverages the existing `try:except:` block to switch to an
+"error out the loop" pattern, where the nominal code path is just
+linear.
+
+Using `StopIteration` may feel like an abuse, but:
+- it is the only standard `Exception` that is not a `StandardError` or
+  a `Warning`, and defining a new one could seem overkill
+- the closest alternative would be a `while True` loop and breaking out
+  in both exceptional code paths and at the end of nominal path, where
+  the `break` statements would "stop the iteration" as well
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.fr>
+
+diff --git a/product.py b/product.py
+index 3375349..e674da7 100644
+--- a/product.py
++++ b/product.py
+@@ -604,17 +604,29 @@ def findXenSourceBackups():
+         b = None
+         try:
+             b = util.TempMount(p, 'backup-', ['ro'])
+-            if os.path.exists(os.path.join(b.mount_point, '.xen-backup-partition')):
+-                backup = XenServerBackup(p, b.mount_point)
+-                logger.log("Found a backup: %s" % (repr(backup),))
+-                if backup.version >= XENSERVER_MIN_VERSION and \
+-                        backup.version <= THIS_PLATFORM_VERSION:
+-                    backups.append(backup)
++            if not os.path.exists(os.path.join(b.mount_point, '.xen-backup-partition')):
++                continue
++
++            backup = XenServerBackup(p, b.mount_point)
++            logger.log("Found a backup: %s" % (repr(backup),))
++
++            if backup.version < XENSERVER_MIN_VERSION:
++                logger.log("findXenSourceBackups: ignoring, platform too old: %s < %s" %
++                           (backup.version, XENSERVER_MIN_VERSION))
++                continue
++            if backup.version > THIS_PLATFORM_VERSION:
++                logger.log("findXenSourceBackups: ignoring later platform: %s > %s" %
++                           (backup.version, THIS_PLATFORM_VERSION))
++                continue
++
++            backups.append(backup)
++
+         except Exception as ex:
+             logger.info("findXenSourceBackups caught exception for partition %s", p, exc_info=1)
+             pass
+-        if b:
+-            b.unmount()
++        finally:
++            if b:
++                b.unmount()
+ 
+     return backups
+ 
+-- 
+2.47.3
+

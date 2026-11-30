@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.fr>
+Date: Tue, 25 Oct 2022 14:32:29 +0200
+Subject: [PATCH] Remove mention of Technical Support Representative in error
+ messages
+
+Originally-by: Samuel Verschelde <stormi@laposte.net>
+Signed-off-by: Yann Dirson <yann.dirson@vates.fr>
+
+Orig-commit: b20e3033ecc1072f01f1b4cf619f3b2b952e592f
+
+diff --git a/constants.py b/constants.py
+index 7f63164..e8d5dd6 100644
+--- a/constants.py
++++ b/constants.py
+@@ -65,8 +65,7 @@ def error_string(error, logname, with_hd):
+     if err[-1:] != '.':
+         err += '.'
+ 
+-    return ('An unrecoverable error has occurred.  ' + err +
+-        '\n\nPlease refer to your user guide or contact a Technical Support Representative for more details.')
++    return ('An unrecoverable error has occurred.  ' + err)
+ 
+ # minimum hardware specs:
+ # memory checks should be done against MIN_SYSTEM_RAM_MB since libxc
+-- 
+2.47.3
+

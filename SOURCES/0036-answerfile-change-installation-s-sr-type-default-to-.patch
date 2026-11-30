@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.fr>
+Date: Thu, 19 Oct 2023 15:18:16 +0200
+Subject: [PATCH] answerfile: change installation's sr-type default to "ext"
+
+This complements the default choice previously changed in the TUI.
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.fr>
+
+diff --git a/answerfile.py b/answerfile.py
+index 130d85a..587c82e 100644
+--- a/answerfile.py
++++ b/answerfile.py
+@@ -382,7 +382,7 @@ class Answerfile:
+         if SR_TYPE_LARGE_BLOCK and len(large_block_disks) > 0:
+             default_sr_type = SR_TYPE_LARGE_BLOCK
+         else:
+-            default_sr_type = SR_TYPE_LVM
++            default_sr_type = SR_TYPE_EXT
+ 
+         sr_type = getMapAttribute(self.top_node,
+                                   ['sr-type', 'srtype'],
+diff --git a/doc/answerfile.txt b/doc/answerfile.txt
+index 96e6766..c173557 100644
+--- a/doc/answerfile.txt
++++ b/doc/answerfile.txt
+@@ -352,10 +352,14 @@ Format of 'source' and 'driver-source'
+ 
+     Local SR type.
+ 
+-    Default: lvm if the disks included in local SR storage all have 512 byte
++    Default: ext if the disks included in local SR storage all have 512 byte
+              logical blocks, otherwise (when available) the SR type from
+              the large-block-capable-sr-type feature
+ 
++    Note that while it reflects the default choice in the text UI,
++    this differs from XenServer and from XCP-ng releases lower than
++    8.3, where the default was "lvm".
++
+ 
+ Upgrade Elements
+ ----------------
+-- 
+2.47.3
+

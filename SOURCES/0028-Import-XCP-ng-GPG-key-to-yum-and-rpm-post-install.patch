@@ -1,0 +1,59 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Samuel Verschelde <stormi@laposte.net>
+Date: Tue, 9 Oct 2018 10:52:11 +0200
+Subject: [PATCH] Import XCP-ng GPG key to yum and rpm post-install
+
+Signed-off-by: Samuel Verschelde <stormi@laposte.net>
+
+Orig-commit: 9f0f094409a7f0c19a686cad3ed16f055cbbf155
+Orig-commit: eb796dc6a82a0defdcbba1a0833a3356060c5396
+
+diff --git a/backend.py b/backend.py
+index c65c6ed..a9c4110 100644
+--- a/backend.py
++++ b/backend.py
+@@ -181,6 +181,7 @@ def getRepoSequence(ans, repos):
+ 
+ def getFinalisationSequence(ans):
+     seq = [
++        Task(importYumAndRpmGpgKeys, A(ans, 'mounts'), []),
+         Task(scripts.run_scripts, lambda a: ['packages-installed',  a['mounts']['root']], []),
+         Task(writeResolvConf, A(ans, 'mounts', 'manual-hostname', 'manual-nameservers'), []),
+         Task(writeMachineID, A(ans, 'mounts'), []),
+@@ -1714,6 +1715,33 @@ def isSWRAIDSyncd(primary_disk):
+         logger.log("Failed to check if SWRAID device is sync'd due to: " + str(ex))
+         return False
+ 
++def importYumAndRpmGpgKeys(mounts):
++    # Python script that uses yum functions to import the GPG key for our repositories
++    import_yum_keys = """#!/bin/env python
++from __future__ import print_function
++from yum import YumBase
++
++def retTrue(*args, **kwargs):
++    return True
++
++base = YumBase()
++for repo in base.repos.repos.itervalues():
++    if repo.id.startswith('xcp-ng'):
++        print("*** Importing GPG key for repository %s - %s" % (repo.id, repo.name))
++        base.getKeyForRepo(repo, callback=retTrue)
++"""
++    internal_tmp_filepath = '/tmp/import_yum_keys.py'
++    external_tmp_filepath = mounts['root'] + internal_tmp_filepath
++    with open(external_tmp_filepath, 'w') as f:
++        f.write(import_yum_keys)
++    # bind mount /dev, necessary for NSS initialization without which RPM won't work
++    util.bindMount('/dev', "%s/dev" % mounts['root'])
++    try:
++        util.runCmd2(['chroot', mounts['root'], 'python', internal_tmp_filepath])
++        util.runCmd2(['chroot', mounts['root'], 'rpm', '--import', '/etc/pki/rpm-gpg/RPM-GPG-KEY-xcpng'])
++    finally:
++        util.umount("%s/dev" % mounts['root'])
++        os.unlink(external_tmp_filepath)
+ 
+ ################################################################################
+ # OTHER HELPERS
+-- 
+2.47.3
+

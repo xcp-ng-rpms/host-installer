@@ -1,0 +1,185 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Samuel Verschelde <stormi@laposte.net>
+Date: Thu, 27 Feb 2020 06:40:22 +0000
+Subject: [PATCH] kernel-alt support
+
+- show kernel-alt warning
+
+Originally-by: Rushikesh Jadhav <rushikesh7@gmail.com>
+
+- Update warning message when installing with kernel-alt
+- cleaner reboot action on that screen: return EXIT
+- fix detection of the kernel-alt boot parameter of the installer
+- install kernel-alt when booting on install-alt
+- create initrd and update grub configuration as post-install task
+
+Signed-off-by: Samuel Verschelde <stormi@laposte.net>
+
+Orig-commit: 243ce81f0ff4ad17c99c1ca6af5f3326af1c94db
+Orig-commit: d9a8a3eb609b6c0493fb3b6db03fc91bc5321f45
+Orig-commit: 7d9e1b0144beea1de948fe3f6b36b82fa898196e
+Orig-commit: 94479647318a4e04dd2ab876c075284d142809eb
+
+diff --git a/backend.py b/backend.py
+index a9c4110..0ae10d0 100644
+--- a/backend.py
++++ b/backend.py
+@@ -159,7 +159,7 @@ def getPrepSequence(ans, interactive):
+ 
+ def getMainRepoSequence(ans, repos):
+     seq = []
+-    seq.append(Task(repository.installFromRepos, lambda a: [repos] + [a.get('mounts')], [],
++    seq.append(Task(repository.installFromRepos, lambda a: [repos] + [a.get('mounts'), a.get('kernel-alt')], [],
+                 progress_scale=100,
+                 pass_progress_callback=True,
+                 progress_text="Installing %s..." % (", ".join([repo.name() for repo in repos]))))
+@@ -203,6 +203,7 @@ def getFinalisationSequence(ans):
+         Task(installBootLoader, A(ans, 'mounts', 'primary-disk', 'primary-partnum',
+                                   'disk-label-suffix', 'bootloader-location',
+                                   'serial-console', 'boot-serial', 'host-config',), []),
++        Task(postInstallAltKernel, A(ans, 'mounts', 'kernel-alt'), []),
+         Task(touchSshAuthorizedKeys, A(ans, 'mounts'), []),
+         Task(setRootPassword, A(ans, 'mounts', 'root-password'), [], args_sensitive=True),
+         Task(setTimeZone, A(ans, 'mounts', 'timezone'), []),
+@@ -1743,6 +1744,30 @@ for repo in base.repos.repos.itervalues():
+         util.umount("%s/dev" % mounts['root'])
+         os.unlink(external_tmp_filepath)
+ 
++def postInstallAltKernel(mounts, kernel_alt):
++    """ Install our alternate kernel. Must be called after the bootloader installation. """
++    if not kernel_alt:
++        logger.log('kernel-alt not installed')
++        return
++
++    util.bindMount("/proc", "%s/proc" % mounts['root'])
++    util.bindMount("/sys", "%s/sys" % mounts['root'])
++    util.bindMount("/dev", "%s/dev" % mounts['root'])
++
++    try:
++        rc, out = util.runCmd2(['chroot', mounts['root'], 'rpm', '-q', 'kernel-alt', '--qf', '%{version}'],
++                               with_stdout=True)
++        version = out
++        # Generate the initrd as it was disabled during initial installation
++        util.runCmd2(['chroot', mounts['root'], 'dracut', '-f', '/boot/initrd-%s.img' % version, version])
++
++        # Update grub
++        util.runCmd2(['chroot', mounts['root'], '/opt/xensource/bin/updategrub.py', 'add', 'kernel-alt', version])
++    finally:
++        util.umount("%s/dev" % mounts['root'])
++        util.umount("%s/sys" % mounts['root'])
++        util.umount("%s/proc" % mounts['root'])
++
+ ################################################################################
+ # OTHER HELPERS
+ 
+diff --git a/install.py b/install.py
+index ae1fc47..16bbd23 100755
+--- a/install.py
++++ b/install.py
+@@ -137,6 +137,10 @@ def go(ui, args, answerfile_address, answerfile_script):
+         elif opt == "--no-gpgcheck":
+             results['gpgcheck'] = False
+             logger.log("Yum gpg check of RPMs disabled on command-line")
++        # XCP-ng addition: alternate kernel
++        elif opt == "--kernel-alt":
++            results['kernel-alt'] = True
++            logger.log("Using alternate kernel.")
+ 
+     if (('gpgcheck' in results or 'repo-gpgcheck' in results) and
+         (answerfile_address or answerfile_script)):
+diff --git a/repository.py b/repository.py
+index 6cdd4af..7ebb8b2 100644
+--- a/repository.py
++++ b/repository.py
+@@ -893,9 +893,10 @@ def installFromYum(targets, mounts, progress_callback, cachedir):
+ 
+         shutil.rmtree(os.path.join(mounts['root'], cachedir), ignore_errors=True)
+ 
+-def installFromRepos(progress_callback, repos, mounts):
++def installFromRepos(progress_callback, repos, mounts, kernel_alt):
+     """Install from a stacked set of repositories"""
+ 
++    logger.log("installFromRepos, kernel_alt=%s" % (kernel_alt,))
+     cachedir = "var/cache/yum/installer"
+     for repo in repos:
+         repo._accessor.start()
+@@ -928,6 +929,8 @@ baseurl=%s
+             if repo._targets:
+                 targets += repo._targets
+         targets = list(set(targets))
++        if kernel_alt:
++            targets.append('kernel-alt')
+ 
+         installFromYum(targets, mounts, progress_callback, cachedir)
+         repos[0].enableInitrdCreation()
+diff --git a/tui/__init__.py b/tui/__init__.py
+index 8497557..b0d709b 100644
+--- a/tui/__init__.py
++++ b/tui/__init__.py
+@@ -8,6 +8,7 @@ import traceback
+ import constants
+ import sys
+ from xcp import logger
++import platform
+ 
+ screen = None
+ help_pad = [33, 17, 16]
+@@ -28,7 +29,7 @@ To advance to the next screen navigate to the Ok button and press Enter or press
+ def init_ui():
+     global screen
+     screen = SnackScreen()
+-    screen.drawRootText(0, 0, "Welcome to %s - Version %s" % (PRODUCT_BRAND or PLATFORM_NAME, PRODUCT_VERSION_TEXT))
++    screen.drawRootText(0, 0, "Welcome to %s - Version %s (Kernel %s)" % (PRODUCT_BRAND or PLATFORM_NAME, PRODUCT_VERSION_TEXT, platform.release()))
+     if PRODUCT_BRAND:
+         if len(COPYRIGHT_YEARS) > 0:
+             screen.drawRootText(0, 1, "Copyright (c) %s %s" % (COPYRIGHT_YEARS, COMPANY_NAME_LEGAL))
+diff --git a/tui/installer/__init__.py b/tui/installer/__init__.py
+index 817bddc..cc4112a 100644
+--- a/tui/installer/__init__.py
++++ b/tui/installer/__init__.py
+@@ -137,6 +137,7 @@ def runMainSequence(results, ram_warning, vt_warning, suppress_extra_cd_dialog):
+         results['preserve-settings'] = False
+ 
+     seq = [
++        Step(uis.kernel_warning),
+         Step(uis.welcome_screen),
+         Step(uis.dmv_screen),
+         Step(uis.confirm_dmv_selection),
+diff --git a/tui/installer/screens.py b/tui/installer/screens.py
+index c89c2eb..740dbf1 100644
+--- a/tui/installer/screens.py
++++ b/tui/installer/screens.py
+@@ -42,6 +42,30 @@ def selectDefault(key, entries):
+             return text, k
+     return None
+ 
++# kernel-alt warning
++def kernel_warning(answers):
++    if answers.get("kernel-alt"):
++        button = snackutil.ButtonChoiceWindowEx(
++            tui.screen,
++            "Alternate kernel",
++            """WARNING: you chose to install our alternative kernel (kernel-alt).
++
++This kernel is only provided for debugging purposes.
++
++It is based on our main kernel + upstream kernel.org patches, so it should be stable by construction. However it receives less testing than the main kernel, and is not security-supported.
++
++A boot menu entry for kernel-alt will be added, but we will still boot the main kernel by default.
++
++If kernel-alt works BETTER than the main kernel for you, TELL US so that we may fix the main kernel!
++""",
++            ['Ok', 'Reboot'], width=60)
++
++        if button == 'ok' or button is None:
++            return True
++        else:
++            return EXIT
++    return True
++
+ # welcome screen:
+ def welcome_screen(answers):
+     driver_answers = {'driver-repos': []}
+-- 
+2.47.3
+

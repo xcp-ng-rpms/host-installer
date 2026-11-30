@@ -1,0 +1,91 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Samuel Verschelde <stormi@laposte.net>
+Date: Wed, 5 Sep 2018 11:07:09 +0200
+Subject: [PATCH] Add a netinstall boot option
+
+The presence of this parameter changes the installer behavior,
+preventing local source installation and pre-populating the xcp-ng
+install url.
+
+Originally-by: Nicolas Raynaud <github@nraynaud.com>
+
+Use the `--netinstall` parameter that is automatically
+generated at preinit stage and translate it into
+`answers['netinstall'] = True`.
+
+Signed-off-by: Samuel Verschelde <stormi@laposte.net>
+
+Orig-commit: 36395c3c68e0d1afdd94ed8ec57d152640dde8b4
+Orig-commit: 098a2f404c2d69bdd805d175943c993b88c2b4de
+Orig-commit: 0b298cd20722ca0bae36ae7079df2b94491a25db
+
+diff --git a/backend.py b/backend.py
+index 0ae10d0..014e9c7 100644
+--- a/backend.py
++++ b/backend.py
+@@ -33,6 +33,7 @@ from xcp.version import Version
+ import version
+ from version import *
+ from constants import *
++from diskutil import getRemovableDeviceList
+ from functools import reduce
+ 
+ MY_PRODUCT_BRAND = PRODUCT_BRAND or PLATFORM_NAME
+@@ -451,6 +452,16 @@ def performInstallation(answers, ui_package, interactive):
+         if r.accessor().canEject():
+             r.accessor().eject()
+ 
++    # XCP-ng: so, very unfortunately we don't remember with precision why this was added and
++    # no commit message or comment can help us here.
++    # It may be related to the fact that the "all_repositories" above doesn't contain
++    # the installation CD-ROM or USB stick in the case of a netinstall.
++    # Question: why it is needed at all since there's no repository on the netinstall
++    # installation media?
++    if answers.get('netinstall'):
++        for device in getRemovableDeviceList():
++            util.runCmd2(['eject', device])
++
+     if interactive and (constants.HAS_SUPPLEMENTAL_PACKS or
+                         "driver-repos" in answers):
+         # Add supp packs in a loop
+diff --git a/install.py b/install.py
+index 16bbd23..02bb200 100755
+--- a/install.py
++++ b/install.py
+@@ -141,6 +141,10 @@ def go(ui, args, answerfile_address, answerfile_script):
+         elif opt == "--kernel-alt":
+             results['kernel-alt'] = True
+             logger.log("Using alternate kernel.")
++        # XCP-ng: netinstall
++        elif opt == "--netinstall":
++            results['netinstall'] = True
++            logger.log("This is a netinstall.")
+ 
+     if (('gpgcheck' in results or 'repo-gpgcheck' in results) and
+         (answerfile_address or answerfile_script)):
+diff --git a/tui/repo.py b/tui/repo.py
+index 11b286e..e0378c7 100644
+--- a/tui/repo.py
++++ b/tui/repo.py
+@@ -88,6 +88,9 @@ def select_repo_source(answers, title, text, require_base_repo=True):
+     entries = [ ENTRY_LOCAL ]
+ 
+     default = ENTRY_LOCAL
++    if answers.get('netinstall'):
++        entries = []
++        default = ENTRY_URL
+     if len(answers['network-hardware'].keys()) > 0:
+         entries += [ ENTRY_URL, ENTRY_NFS ]
+ 
+@@ -135,6 +138,8 @@ def get_url_location(answers, require_base_repo):
+             user_field.set(answers['source-address'].getUsername())
+         if answers['source-address'].getPassword() is not None:
+             passwd_field.set(answers['source-address'].getPassword())
++    else:
++        url_field.set('http://mirrors.xcp-ng.org/netinstall/8.2.1')
+ 
+     done = False
+     while not done:
+-- 
+2.47.3
+
