@@ -1,13 +1,13 @@
-%global package_speccommit ee263aecdfc8f20b814c22e3e1c99f15ed3c330c
-%global package_srccommit v11.2.0
+%global package_speccommit 173ad199256f38f193f278d7d25ed97813b5186f
+%global package_srccommit v11.2.1
 
 Summary: XenServer Installer
 Name: host-installer
-Version: 11.2.0
+Version: 11.2.1
 Release: 1%{?xsrel}%{?dist}
 License: GPLv2
 Group: Applications/System
-Source0: host-installer-11.2.0.tar.gz
+Source0: host-installer-11.2.1.tar.gz
 
 BuildArch: noarch
 # This is where we get 'multipath.conf' from
@@ -174,6 +174,9 @@ echo %{large_block_capable_sr_type} > %{buildroot}/%{feature_flag_dir}/large-blo
 /usr/bin/systemctl disable lvm2-monitor
 
 %changelog
+* Thu Oct 15 2026 Changlei Li <changlei.li@citrix.com> - 11.2.1-1
+- CP-312957: add a new parameter for LLDP blocking list
+
 * Fri Sep 04 2026 Tim Smith <tim.smith@citrix.com> - 11.2.0-1
 - Remove mcelog configuration
 - CP-311882: Remove safe mode boot option
