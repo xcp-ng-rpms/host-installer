@@ -1,14 +1,14 @@
-%global package_speccommit d8932f6fe2d9f5fc84cd8dbf0be9f5d1e15a0017
+%global package_speccommit 06db0f595080eaa0b344f6991d0dcb812d45c58b
 %{!?xsrel: %global xsrel 1}
-%global package_srccommit v11.1.5
+%global package_srccommit v11.1.7
 
 Summary: XenServer Installer
 Name: host-installer
-Version: 11.1.5
+Version: 11.1.7
 Release: %{?xsrel}%{?dist}
 License: GPLv2
 Group: Applications/System
-Source0: host-installer-11.1.5.tar.gz
+Source0: host-installer-11.1.7.tar.gz
 
 BuildArch: noarch
 # This is where we get 'multipath.conf' from
@@ -175,6 +175,12 @@ echo %{large_block_capable_sr_type} > %{buildroot}/%{feature_flag_dir}/large-blo
 /usr/bin/systemctl disable lvm2-monitor
 
 %changelog
+* Fri Mar 13 2026 Stephen Cheng <stephen.cheng@citrix.com> - 11.1.7-1
+- CA-375347: Increase crash kernel memory
+
+* Thu Mar 05 2026 Lin Liu <lin.liu01@citrix.com> - 11.1.6-1
+- CA-424191: Failed to create multipathed iSCSI SR on multipathed iSCSI booted machine
+
 * Fri Feb 13 2026 Ross Lagerwall <ross.lagerwall@citrix.com> - 11.1.5-1
 - CA-423762: Add an "if-multiple" option for device-mapper-multipath
 - CA-421841: Fail explicitly when disk is missing
