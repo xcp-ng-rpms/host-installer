@@ -79,9 +79,12 @@ Requires: bzip2 tar gzip rpm pigz
 # For killall
 Requires: psmisc
 
-# # IPv6
-# Requires: ndisc6
-#
+# IPv6
+Requires: ndisc6
+
+# RAID1
+Requires: mdadm
+
 # # LINSTOR
 # Requires: yum-utils
 
