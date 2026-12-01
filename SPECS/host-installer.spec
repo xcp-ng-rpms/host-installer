@@ -14,10 +14,12 @@ BuildArch: noarch
 # Mandatory patches from XCP-ng 8.3
 Patch0001: 0001-Use-xcp-ng-deps-instead-of-groups.xml.patch
 
-# adjustment to Alma10
-Patch0002: 0002-Use-EFI-almalinux.patch
-Patch0003: 0003-Set-GRUB-prefix-to-locate-its-modules-on-Alma10.patch
-Patch0004: 0004-Switch-grub-config-back-to-multiboot2-to-boot-on-Alm.patch
+# Those get unnecessary with the use of XS' (module-less) GRUB package
+# # adjustment to Alma10
+# Patch0002: 0002-Use-EFI-almalinux.patch
+# Patch0003: 0003-Set-GRUB-prefix-to-locate-its-modules-on-Alma10.patch
+# Patch0004: 0004-Switch-grub-config-back-to-multiboot2-to-boot-on-Alm.patch
+
 # pr#278
 Patch1005: 0005-Force-switch-tty-to-UTF-8-not-ISO-8859-1.patch
 Patch1006: 0006-Parametrize-kernel-package-name-set-to-kernel-xcpng.patch
@@ -102,8 +104,8 @@ Requires: dmv-utils
 %define installer_dir /opt/xensource/installer
 %define feature_flag_dir /etc/xensource/features
 
-# we cannot change the 'almalinux' branding without rebuilding at least grub and shim
-%define efi_dir /EFI/almalinux
+# for now this is XS9 branding unchanged
+%define efi_dir /EFI/xenserver
 
 %define large_block_capable_sr_type largeblock
 
@@ -246,9 +248,6 @@ echo %{large_block_capable_sr_type} > %{buildroot}/%{feature_flag_dir}/large-blo
 %changelog
 * Tue Nov 03 2026 Yann Dirson <yann.dirson@vates.tech> - 11.2.0-1.1
 - Update to v11.2.0-1 xenserver release
-- Add patch to use EFI/almalinux
-- Add patch for GRUB to be able to load its payloads
-- Add patch for GRUB to be able to load its modules
 - Add (temporary) patch to apply final workarounds to installed system
 - Add patch for proper console unicode display (pr#278)
 - TEMP HACK remove dependency on device-mapper-multipath, which needs work
