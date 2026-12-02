@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Ga=C3=ABtan=20Lehmann?= <gaetan.lehmann@vates.tech>
+Date: Wed, 2 Dec 2026 12:00:00 +0100
+Subject: [PATCH] Do not show the status of the boot over the installer's dialogs
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+systemd prints the status of the boot on the console, where the
+installer shows its dialogs, and over them: the lines of the units
+starting, or failing, stay on the screen until the installer redraws
+it. Do not show it, as preinit does already for the messages of the
+kernel: the journal still has it, for the shell of tty2.
+
+Signed-off-by: Gaëtan Lehmann <gaetan.lehmann@vates.tech>
+---
+diff --git a/Makefile b/Makefile
+index fa3f47c227..4d04107642 100644
+--- a/Makefile
++++ b/Makefile
+@@ -58,7 +58,8 @@ install:
+ 	    $(DESTDIR)/etc/modprobe.d \
+ 	    $(DESTDIR)/etc/modules-load.d \
+ 	    $(DESTDIR)/etc/dracut.conf.d \
+-	    $(DESTDIR)/etc/systemd/system/systemd-udevd.d
++	    $(DESTDIR)/etc/systemd/system/systemd-udevd.d \
++	    $(DESTDIR)/etc/systemd/system.conf.d
+ 
+ 	$(INSTALL) -m644 startup/functions $(DESTDIR)/$(INSTALLER_DIR)
+ 	$(INSTALL) -m644 startup/bnx2x.conf $(DESTDIR)/etc/modprobe.d/
+@@ -67,6 +68,7 @@ install:
+ 	$(INSTALL) -m644 startup/iscsi-modules $(DESTDIR)/etc/modules-load.d/iscsi.conf
+ 	$(INSTALL) -m755 startup/preinit startup/S05ramdisk $(DESTDIR)/$(INSTALLER_DIR)/
+ 	$(INSTALL) -m644 startup/systemd-udevd_depmod.conf $(DESTDIR)/etc/systemd/system/systemd-udevd.d/installer.conf
++	$(INSTALL) -m644 startup/systemd-installer.conf $(DESTDIR)/etc/systemd/system.conf.d/installer.conf
+ 
+  # Generate a multipath configuration from the installed copy, removing
+  # the blacklist and blacklist_exception sections.
+diff --git a/startup/systemd-installer.conf b/startup/systemd-installer.conf
+new file mode 100644
+index 0000000000..3b2671d45e
+--- /dev/null
++++ b/startup/systemd-installer.conf
+@@ -0,0 +1,3 @@ [Manager]
++# no status of the boot over the dialogs of the installer, on the console: the journal has it
++[Manager]
++ShowStatus=no
+-- 
+2.47.3
+
