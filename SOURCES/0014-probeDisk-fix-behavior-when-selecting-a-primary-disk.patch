@@ -16,7 +16,7 @@ RAID device for SR instead.
 Signed-off-by: Yann Dirson <yann.dirson@vates.tech>
 
 diff --git a/diskutil.py b/diskutil.py
-index 195f958..e657111 100644
+index 472edb9..64368d7 100644
 --- a/diskutil.py
 +++ b/diskutil.py
 @@ -525,7 +525,11 @@ STORAGE_LVM = 1

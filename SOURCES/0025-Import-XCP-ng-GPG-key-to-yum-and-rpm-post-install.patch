@@ -9,7 +9,7 @@ Orig-commit: 9f0f094409a7f0c19a686cad3ed16f055cbbf155
 Orig-commit: eb796dc6a82a0defdcbba1a0833a3356060c5396
 
 diff --git a/backend.py b/backend.py
-index c65c6ed..a9c4110 100644
+index 484a6de..2e327e6 100644
 --- a/backend.py
 +++ b/backend.py
 @@ -181,6 +181,7 @@ def getRepoSequence(ans, repos):
@@ -20,7 +20,7 @@ index c65c6ed..a9c4110 100644
          Task(scripts.run_scripts, lambda a: ['packages-installed',  a['mounts']['root']], []),
          Task(writeResolvConf, A(ans, 'mounts', 'manual-hostname', 'manual-nameservers'), []),
          Task(writeMachineID, A(ans, 'mounts'), []),
-@@ -1714,6 +1715,33 @@ def isSWRAIDSyncd(primary_disk):
+@@ -1709,6 +1710,33 @@ def isSWRAIDSyncd(primary_disk):
          logger.log("Failed to check if SWRAID device is sync'd due to: " + str(ex))
          return False
  

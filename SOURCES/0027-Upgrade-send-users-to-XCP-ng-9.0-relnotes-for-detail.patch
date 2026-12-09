@@ -1,12 +1,12 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Yann Dirson <yann.dirson@vates.tech>
 Date: Mon, 23 Sep 2024 15:09:08 +0200
-Subject: [PATCH] Upgrade: send users to XCP-ng 8.3 relnotes for details.
+Subject: [PATCH] Upgrade: send users to XCP-ng 9.0 relnotes for details.
 
 Signed-off-by: Yann Dirson <yann.dirson@vates.tech>
 
 diff --git a/upgrade.py b/upgrade.py
-index 6927fa1..3d20e6b 100644
+index b9d0fe1..5c1f5a5 100644
 --- a/upgrade.py
 +++ b/upgrade.py
 @@ -285,7 +285,9 @@ class ThirdGenUpgrader(Upgrader):
@@ -16,7 +16,7 @@ index 6927fa1..3d20e6b 100644
 -            raise RuntimeError("Current server certificate is too small (%s bits), please regenerate before upgrade with at least %s bits." % (self.key_size, constants.MIN_KEY_SIZE))
 +            raise RuntimeError("Current server certificate is too small (%s bits),"
 +                               " please regenerate before upgrade with at least %s bits.\n\n"
-+                               "See the Release Notes for XCP-ng 8.3.0." % (self.key_size, constants.MIN_KEY_SIZE))
++                               "See the Release Notes for XCP-ng 9.0." % (self.key_size, constants.MIN_KEY_SIZE))
  
      prepTargetStateChanges = []
      prepTargetArgs = ['primary-disk', 'boot-partnum', 'primary-partnum', 'logs-partnum', 'swap-partnum', 'storage-partnum']

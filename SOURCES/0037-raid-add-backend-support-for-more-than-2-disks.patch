@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.tech>
+Date: Thu, 2 Jul 2026 17:43:38 +0200
+Subject: [PATCH] raid: add backend support for more than 2 disks
+
+This in itself does not change the upstream support, for which the only
+way to select RAID is the answerfile, for which the parser ensures only
+2-disks raid1 can be selected.
+
+This is however useful for XCP-ng, where the answerfile syntax and the
+TUI does not have any such limit.
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.tech>
+
+diff --git a/backend.py b/backend.py
+index 9fae615..09f6017 100644
+--- a/backend.py
++++ b/backend.py
+@@ -575,7 +575,7 @@ def setupSWRAIDDevice(disk_label_suffix, physical_disks, guest_disks):
+ 
+     # Create multi-device
+     members = [physical_disks[0], 'missing'] if len(physical_disks) == 1 else physical_disks
+-    rc = util.runCmd2(['mdadm', '--create', primary_disk, '--size=%sG' % swraidSizeGB, '--metadata=1.0', '--level=mirror', '--raid-devices=2', '--run'] + members)
++    rc = util.runCmd2(['mdadm', '--create', primary_disk, '--size=%sG' % swraidSizeGB, '--metadata=1.0', '--level=mirror', '--raid-devices=%s' % len(members), '--run'] + members)
+     if rc != 0:
+         raise RuntimeError("Failed to create SWRAID device: '%s' from initial devices: '%s'" % (primary_disk, ','.join(members)))
+ 
+-- 
+2.47.3
+

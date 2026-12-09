@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.tech>
+Date: Mon, 16 Jun 2025 15:00:05 +0200
+Subject: [PATCH] yum: fail when a package for install is not found
+
+For some reason the default for yum when we specify a package
+not available in any repo, is to just print a note and proceeed.
+Which in the context of the installer is equivalent "silently ignore".
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.tech>
+
+diff --git a/repository.py b/repository.py
+index 7ebb8b2..212d357 100644
+--- a/repository.py
++++ b/repository.py
+@@ -97,6 +97,7 @@ installonlypkgs=
+ distroverpkg=xenserver-release
+ reposdir=/tmp/repos
+ history_record=false
++skip_missing_names_on_install=0
+ """ % cachedir
+ 
+ def _quoteDnfString(s):
+-- 
+2.47.3
+

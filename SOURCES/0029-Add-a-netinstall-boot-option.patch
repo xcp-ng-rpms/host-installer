@@ -20,7 +20,7 @@ Orig-commit: 098a2f404c2d69bdd805d175943c993b88c2b4de
 Orig-commit: 0b298cd20722ca0bae36ae7079df2b94491a25db
 
 diff --git a/backend.py b/backend.py
-index 0ae10d0..014e9c7 100644
+index 5403f2c..101f28c 100644
 --- a/backend.py
 +++ b/backend.py
 @@ -33,6 +33,7 @@ from xcp.version import Version

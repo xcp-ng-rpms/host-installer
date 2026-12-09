@@ -21,7 +21,7 @@ Orig-commit: 7d9e1b0144beea1de948fe3f6b36b82fa898196e
 Orig-commit: 94479647318a4e04dd2ab876c075284d142809eb
 
 diff --git a/backend.py b/backend.py
-index a9c4110..0ae10d0 100644
+index 2e327e6..5403f2c 100644
 --- a/backend.py
 +++ b/backend.py
 @@ -159,7 +159,7 @@ def getPrepSequence(ans, interactive):
@@ -41,7 +41,7 @@ index a9c4110..0ae10d0 100644
          Task(touchSshAuthorizedKeys, A(ans, 'mounts'), []),
          Task(setRootPassword, A(ans, 'mounts', 'root-password'), [], args_sensitive=True),
          Task(setTimeZone, A(ans, 'mounts', 'timezone'), []),
-@@ -1743,6 +1744,30 @@ for repo in base.repos.repos.itervalues():
+@@ -1738,6 +1739,30 @@ for repo in base.repos.repos.itervalues():
          util.umount("%s/dev" % mounts['root'])
          os.unlink(external_tmp_filepath)
  

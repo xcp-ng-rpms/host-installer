@@ -9,7 +9,7 @@ This is a first step before calling this code earlier.
 Signed-off-by: Yann Dirson <yann.dirson@vates.tech>
 
 diff --git a/backend.py b/backend.py
-index 275b80b..2d06847 100644
+index 492bbc4..396a7bc 100644
 --- a/backend.py
 +++ b/backend.py
 @@ -308,6 +308,42 @@ def executeSequence(sequence, seq_name, answers, ui, cleanup):

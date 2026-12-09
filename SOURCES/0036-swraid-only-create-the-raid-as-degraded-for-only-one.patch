@@ -1,0 +1,69 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.tech>
+Date: Fri, 3 Jul 2026 11:27:15 +0200
+Subject: [PATCH] swraid: only create the raid as degraded for only one disk
+
+When 2 disks are specified, creating the raid with a single disk makes
+it a degraded raid, and addition of the second one triggers a raid
+rebuild, copying useless data from the first disk:
+
+ [root@localhost ~]# mdadm --misc -D /dev/md127
+ /dev/md127:
+            Version : 1.0
+      Creation Time : Thu Jul  2 16:20:47 2026
+         Raid Level : raid1
+         Array Size : 49283072 (47.00 GiB 50.47 GB)
+      Used Dev Size : 49283072 (47.00 GiB 50.47 GB)
+       Raid Devices : 2
+      Total Devices : 2
+        Persistence : Superblock is persistent
+
+        Update Time : Thu Jul  2 16:43:45 2026
+              State : clean, degraded, recovering
+     Active Devices : 1
+    Working Devices : 2
+     Failed Devices : 0
+      Spare Devices : 1
+
+ Consistency Policy : resync
+
+     Rebuild Status : 5% complete
+
+               Name : localhost:xs-rkomdq  (local to host localhost)
+               UUID : 16914b84:d212772c:ee09efb9:d08d5128
+             Events : 705
+
+     Number   Major   Minor   RaidDevice State
+        0     259        0        0      active sync   /dev/nvme0n1
+        3     259        7        1      spare rebuilding   /dev/nvme0n2
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.tech>
+
+diff --git a/backend.py b/backend.py
+index 101f28c..9fae615 100644
+--- a/backend.py
++++ b/backend.py
+@@ -573,16 +573,11 @@ def setupSWRAIDDevice(disk_label_suffix, physical_disks, guest_disks):
+     sizeGB = int(out.strip()) / (1024 ** 3)
+     swraidSizeGB = int(sizeGB * 0.95)
+ 
+-    # Create multi-device with the first physical disk
+-    rc = util.runCmd2(['mdadm', '--create', primary_disk, '--size=%sG' % swraidSizeGB, '--metadata=1.0', '--level=mirror', '--raid-devices=2', '--run', physical_disks[0], 'missing'])
++    # Create multi-device
++    members = [physical_disks[0], 'missing'] if len(physical_disks) == 1 else physical_disks
++    rc = util.runCmd2(['mdadm', '--create', primary_disk, '--size=%sG' % swraidSizeGB, '--metadata=1.0', '--level=mirror', '--raid-devices=2', '--run'] + members)
+     if rc != 0:
+-        raise RuntimeError("Failed to create SWRAID device: '%s' from initial device: '%s'" % (primary_disk, physical_disks[0]))
+-
+-    if len(physical_disks) == 2:
+-        # Add second disk to SW RAID device
+-        rc = util.runCmd2(['mdadm', '--manage', primary_disk, '--add', physical_disks[1], '--run'])
+-        if rc != 0:
+-            raise RuntimeError("Failed to add second disk: '%s' to SWRAID device: '%s'" % (physical_disks[1], primary_disk))
++        raise RuntimeError("Failed to create SWRAID device: '%s' from initial devices: '%s'" % (primary_disk, ','.join(members)))
+ 
+     with open('/proc/sys/dev/raid/speed_limit_max', 'w') as speed_file:
+         speed_file.write(str(constants.swraid_speed_write_max))
+-- 
+2.47.3
+

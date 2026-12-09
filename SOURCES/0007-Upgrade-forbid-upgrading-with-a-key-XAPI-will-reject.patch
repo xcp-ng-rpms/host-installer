@@ -27,7 +27,7 @@ index 1378854..7f63164 100644
 +# crypto configuration
 +RSA_MIN_KEY_SIZE = 2048
 diff --git a/upgrade.py b/upgrade.py
-index db98db5..7bc3581 100644
+index a3777b4..7781a69 100644
 --- a/upgrade.py
 +++ b/upgrade.py
 @@ -4,6 +4,8 @@ import os

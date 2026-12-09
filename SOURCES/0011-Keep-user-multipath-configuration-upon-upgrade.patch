@@ -11,7 +11,7 @@ See: https://github.com/xapi-project/sm/pull/600
 Signed-off-by: BenjiReis <benjamin.reis@vates.fr>
 
 diff --git a/upgrade.py b/upgrade.py
-index 7bc3581..6927fa1 100644
+index 7781a69..b9d0fe1 100644
 --- a/upgrade.py
 +++ b/upgrade.py
 @@ -545,6 +545,9 @@ class ThirdGenUpgrader(Upgrader):
