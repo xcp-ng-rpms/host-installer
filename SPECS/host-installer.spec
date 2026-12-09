@@ -21,10 +21,10 @@ Patch0001: 0001-Use-xcp-ng-deps-instead-of-groups.xml.patch
 # Patch0004: 0004-Switch-grub-config-back-to-multiboot2-to-boot-on-Alm.patch
 
 # pr#278
-Patch1005: 0005-Force-switch-tty-to-UTF-8-not-ISO-8859-1.patch
-Patch1006: 0006-Parametrize-kernel-package-name-set-to-kernel-xcpng.patch
-Patch1007: 0007-Raise-rpm-verbosity-to-understand-scriptlet-errors.patch
-Patch1008: 0008-init-wait-up-to-120s-for-the-network-to-come-online.patch
+Patch0002: 0002-Force-switch-tty-to-UTF-8-not-ISO-8859-1.patch
+Patch0003: 0003-Parametrize-kernel-package-name-set-to-kernel-xcpng.patch
+Patch0004: 0004-Raise-rpm-verbosity-to-understand-scriptlet-errors.patch
+Patch0005: 0005-init-wait-up-to-120s-for-the-network-to-come-online.patch
 
 # Ported from 8.3
 Patch0009: 0009-installFromYum-give-more-detailed-error-messages-on-.patch
