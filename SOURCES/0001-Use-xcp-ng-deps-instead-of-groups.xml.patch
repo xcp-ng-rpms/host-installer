@@ -20,6 +20,3 @@ index ff8dab1..88f9ccd 100644
  
      def __init__(self, accessor):
          super(MainYumRepository, self).__init__(accessor)
--- 
-2.47.3
-

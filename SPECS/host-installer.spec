@@ -11,6 +11,8 @@ Source0: host-installer-%{version}.tar.gz
 
 BuildArch: noarch
 
+# Patches generated using:
+# git format-patch --no-numbered --no-signature --no-stat --zero-commit
 
 # Mandatory patches from XCP-ng 8.3
 Patch0001: 0001-Use-xcp-ng-deps-instead-of-groups.xml.patch
