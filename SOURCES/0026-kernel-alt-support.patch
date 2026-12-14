@@ -180,6 +180,3 @@ index c89c2eb..740dbf1 100644
  # welcome screen:
  def welcome_screen(answers):
      driver_answers = {'driver-repos': []}
--- 
-2.47.3
-

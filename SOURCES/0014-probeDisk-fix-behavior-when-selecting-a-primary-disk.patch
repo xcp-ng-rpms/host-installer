@@ -136,6 +136,3 @@ index fe3d77d..4f6d96b 100644
          if disk.storage[0]:
              if confirm_disk_erase(i) == 'no':
                  return REPEAT_STEP
--- 
-2.47.3
-

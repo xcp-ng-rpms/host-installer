@@ -55,6 +55,3 @@ index 4f6d96b..ec5376d 100644
      tui.screen.popHelpLine()
  
      if button == 'reboot':
--- 
-2.47.3
-

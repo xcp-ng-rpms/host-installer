@@ -117,6 +117,3 @@ index 130da3f..6cdd4af 100644
  class UpdateYumRepository(YumRepositoryWithInfo):
      """Represents a Yum repository containing packages and associated meta data for an update."""
  
--- 
-2.47.3
-

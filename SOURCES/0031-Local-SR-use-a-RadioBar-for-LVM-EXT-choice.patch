@@ -36,6 +36,3 @@ index 740dbf1..df0d94a 100644
          buttons = ButtonBar(tui.screen, [('Ok', 'ok'), ('Back', 'back')])
      else:
          content = TextboxReflowed(40,
--- 
-2.47.3
-

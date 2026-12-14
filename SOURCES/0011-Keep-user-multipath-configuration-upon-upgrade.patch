@@ -24,6 +24,3 @@ index 7781a69..b9d0fe1 100644
          return restore_list
  
      completeUpgradeArgs = ['mounts', 'installation-to-overwrite', 'primary-disk', 'backup-partnum', 'logs-partnum', 'net-admin-interface', 'net-admin-bridge', 'net-admin-configuration']
--- 
-2.47.3
-

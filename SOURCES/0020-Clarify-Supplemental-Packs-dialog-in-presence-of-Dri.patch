@@ -30,6 +30,3 @@ index ec5376d..c89c2eb 100644
          ['Yes', 'No'],
          default=1, help='suppack'
          )
--- 
-2.47.3
-

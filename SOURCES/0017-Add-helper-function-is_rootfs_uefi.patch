@@ -35,6 +35,3 @@ index 17c1c28..fb6e677 100644
  class ExistingInstallation:
      def __init__(self, primary_disk, boot_device, state_device):
          self.primary_disk = primary_disk
--- 
-2.47.3
-

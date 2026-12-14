@@ -49,6 +49,3 @@ index 396a7bc..507535f 100644
      handleMainRepos(main_repositories, answers)
      if update_repositories:
          handleRepos(update_repositories, answers)
--- 
-2.47.3
-

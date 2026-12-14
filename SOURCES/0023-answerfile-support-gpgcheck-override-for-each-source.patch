@@ -72,6 +72,3 @@ index a953f7f..96e6766 100644
  
    <bootloader location="mbr|partition">grub2|extlinux[D]|grub[D]</bootloader>?
  
--- 
-2.47.3
-

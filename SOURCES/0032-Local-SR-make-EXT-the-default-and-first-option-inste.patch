@@ -27,6 +27,3 @@ index df0d94a..db01ae6 100644
          content = rb
          get_type = lambda: rb.getSelection()
          buttons = ButtonBar(tui.screen, [('Ok', 'ok'), ('Back', 'back')])
--- 
-2.47.3
-

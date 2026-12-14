@@ -21,6 +21,3 @@ index 7ebb8b2..212d357 100644
  """ % cachedir
  
  def _quoteDnfString(s):
--- 
-2.47.3
-

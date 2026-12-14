@@ -88,6 +88,3 @@ index f336137..ae1fc47 100755
      if boot_console and not serial_console:
          serial_console = boot_console
          boot_serial = True
--- 
-2.47.3
-

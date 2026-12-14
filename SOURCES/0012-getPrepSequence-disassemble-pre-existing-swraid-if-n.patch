@@ -44,6 +44,3 @@ index 440d700..492bbc4 100644
  
      # Zero any superblocks on the physical disks
      for disk in physical_disks:
--- 
-2.47.3
-

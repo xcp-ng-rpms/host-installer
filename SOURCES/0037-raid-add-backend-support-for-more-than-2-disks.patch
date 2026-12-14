@@ -25,6 +25,3 @@ index 9fae615..09f6017 100644
      if rc != 0:
          raise RuntimeError("Failed to create SWRAID device: '%s' from initial devices: '%s'" % (primary_disk, ','.join(members)))
  
--- 
-2.47.3
-

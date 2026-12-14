@@ -98,6 +98,3 @@ index 492bbc4..396a7bc 100644
  
      handleMainRepos(main_repositories, answers)
      if update_repositories:
--- 
-2.47.3
-

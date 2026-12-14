@@ -27,6 +27,3 @@ index fb6e677..e9a617d 100644
              if backup.version < XENSERVER_MIN_VERSION:
                  logger.log("findXenSourceBackups: ignoring, platform too old: %s < %s" %
                             (backup.version, XENSERVER_MIN_VERSION))
--- 
-2.47.3
-

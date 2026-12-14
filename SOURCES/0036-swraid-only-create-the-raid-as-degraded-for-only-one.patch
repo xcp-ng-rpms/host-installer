@@ -64,6 +64,3 @@ index 101f28c..9fae615 100644
  
      with open('/proc/sys/dev/raid/speed_limit_max', 'w') as speed_file:
          speed_file.write(str(constants.swraid_speed_write_max))
--- 
-2.47.3
-

@@ -46,6 +46,3 @@ index 0000000..3b2671d
 +# no status of the boot over the dialogs of the installer, on the console: the journal has it
 +[Manager]
 +ShowStatus=no
--- 
-2.47.3
-

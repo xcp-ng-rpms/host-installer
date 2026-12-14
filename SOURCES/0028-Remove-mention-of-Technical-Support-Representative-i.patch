@@ -23,6 +23,3 @@ index 7f63164..e8d5dd6 100644
  
  # minimum hardware specs:
  # memory checks should be done against MIN_SYSTEM_RAM_MB since libxc
--- 
-2.47.3
-

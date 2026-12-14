@@ -22,6 +22,3 @@ index 71d305d..3b5cfe0 100755
  
      tty = None
      signal.signal(signal.SIGTERM, sig_term)
--- 
-2.47.3
-

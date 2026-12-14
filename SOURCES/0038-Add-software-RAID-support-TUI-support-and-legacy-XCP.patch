@@ -303,6 +303,3 @@ index db01ae6..4f87a92 100644
  
      if not need_large_block_sr_type or not constants.SR_TYPE_LARGE_BLOCK:
          srtype = answers.get('sr-type', constants.SR_TYPE_EXT)
--- 
-2.47.3
-
