@@ -63,6 +63,8 @@ Patch0035: 0035-Do-not-show-the-status-of-the-boot-over-the-installe.patch
 Patch0036: 0036-swraid-only-create-the-raid-as-degraded-for-only-one.patch
 Patch0037: 0037-raid-add-backend-support-for-more-than-2-disks.patch
 Patch0038: 0038-Add-software-RAID-support-TUI-support-and-legacy-XCP.patch
+# temporary until we switch to firewalld
+Patch0039: 0039-Create-overwrite-ip6-tables.service-initial-config.patch
 
 # This is where we get 'multipath.conf' from
 BuildRequires: device-mapper-multipath
@@ -258,6 +260,7 @@ echo %{large_block_capable_sr_type} > %{buildroot}/%{feature_flag_dir}/large-blo
 - Update to v11.2.0-1 xenserver release
 - Add (temporary) patch to apply final workarounds to installed system
 - Add patch for proper console unicode display (pr#278)
+- Create ip6?tables.services at install time
 - TEMP HACK remove dependency on device-mapper-multipath, which needs work
 - TEMP HACK depend on lvm2 not xenserver-lvm2, which needs work
 - TEMP HACK point to some multipath.conf so "make install" passes
