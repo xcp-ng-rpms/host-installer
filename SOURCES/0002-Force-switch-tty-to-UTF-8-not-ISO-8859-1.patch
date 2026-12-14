@@ -30,6 +30,3 @@ index cd24e97..a1789f6 100755
  
          logger.log("Starting 'init' user interface on %s" % tty)
          ui.init_ui()
--- 
-2.47.3
-
