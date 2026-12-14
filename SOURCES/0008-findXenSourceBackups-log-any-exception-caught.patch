@@ -24,6 +24,3 @@ index b5b7b42..3375349 100644
              pass
          if b:
              b.unmount()
--- 
-2.47.3
-

@@ -20,6 +20,3 @@ index 88f9ccd..fae4a3c 100644
                         'install', '-y'] + targets
          logger.log("Running : %s" % ' '.join(dnf_cmd))
          p = subprocess.Popen(dnf_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
--- 
-2.47.3
-

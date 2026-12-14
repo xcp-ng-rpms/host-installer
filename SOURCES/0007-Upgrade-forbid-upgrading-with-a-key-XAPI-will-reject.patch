@@ -64,6 +64,3 @@ index a3777b4..7781a69 100644
  
      prepTargetStateChanges = []
      prepTargetArgs = ['primary-disk', 'boot-partnum', 'primary-partnum', 'logs-partnum', 'swap-partnum', 'storage-partnum']
--- 
-2.47.3
-

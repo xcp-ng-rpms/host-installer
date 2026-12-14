@@ -85,6 +85,3 @@ index fae4a3c..49a06cf 100644
  
          shutil.rmtree(os.path.join(mounts['root'], cachedir), ignore_errors=True)
  
--- 
-2.47.3
-

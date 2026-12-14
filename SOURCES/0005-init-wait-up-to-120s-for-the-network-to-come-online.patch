@@ -35,6 +35,3 @@ index a1789f6..71d305d 100755
  
      if ui:
          ui.progress.clearModelessDialog()
--- 
-2.47.3
-

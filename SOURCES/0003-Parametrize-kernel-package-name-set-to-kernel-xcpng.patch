@@ -35,6 +35,3 @@ index 7b0d29d..1378854 100644
  # optional features
  FEATURES_DIR = "/etc/xensource/features"
  HAS_SUPPLEMENTAL_PACKS = os.path.exists(os.path.join(FEATURES_DIR, "supplemental-packs"))
--- 
-2.47.3
-
