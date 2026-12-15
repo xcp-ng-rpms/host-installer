@@ -10,7 +10,7 @@ Which in the context of the installer is equivalent "silently ignore".
 Signed-off-by: Yann Dirson <yann.dirson@vates.tech>
 
 diff --git a/repository.py b/repository.py
-index 7ebb8b2..212d357 100644
+index 4377d55..ffe1672 100644
 --- a/repository.py
 +++ b/repository.py
 @@ -97,6 +97,7 @@ installonlypkgs=

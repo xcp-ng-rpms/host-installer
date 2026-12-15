@@ -1,0 +1,76 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Yann Dirson <yann.dirson@vates.tech>
+Date: Tue, 15 Dec 2026 14:44:34 +0100
+Subject: [PATCH] Use raw strings for regexps
+
+Those were causing "invalid escape sequence" warnings visible for a short
+time on startup.
+
+Signed-off-by: Yann Dirson <yann.dirson@vates.tech>
+
+diff --git a/disktools.py b/disktools.py
+index f0e4537..6c9c244 100644
+--- a/disktools.py
++++ b/disktools.py
+@@ -968,13 +968,13 @@ class GPTPartitionTool(PartitionToolBase):
+             self.waitForDeviceNodes()
+             return {}
+ 
+-        matchWarning   = re.compile('Found invalid GPT and valid MBR; converting MBR to GPT format.')
+-        matchHeader    = re.compile('Number\s+Start \(sector\)\s+End \(sector\)\s+Size\s+Code\s+Name')
+-        matchPartition = re.compile('^\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d.]+\s+\w+)\s+([0-9A-F]{4})(\s+(.*))?$') # num start end sz typecode name
+-        matchActive    = re.compile('.*\(legacy BIOS bootable\)')
+-        matchHidden    = re.compile('.*\(hidden\)')
+-        matchId        = re.compile('^Partition GUID code: ([0-9A-F\-]+) ')
+-        matchPartUUID  = re.compile('^Partition unique GUID: ([0-9A-F\-]+)$')
++        matchWarning   = re.compile(r'Found invalid GPT and valid MBR; converting MBR to GPT format.')
++        matchHeader    = re.compile(r'Number\s+Start \(sector\)\s+End \(sector\)\s+Size\s+Code\s+Name')
++        matchPartition = re.compile(r'^\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d.]+\s+\w+)\s+([0-9A-F]{4})(\s+(.*))?$') # num start end sz typecode name
++        matchActive    = re.compile(r'.*\(legacy BIOS bootable\)')
++        matchHidden    = re.compile(r'.*\(hidden\)')
++        matchId        = re.compile(r'^Partition GUID code: ([0-9A-F\-]+) ')
++        matchPartUUID  = re.compile(r'^Partition unique GUID: ([0-9A-F\-]+)$')
+         partitions = {}
+         lines = out.split('\n')
+         gotHeader = False
+diff --git a/diskutil.py b/diskutil.py
+index 64368d7..1bcec60 100644
+--- a/diskutil.py
++++ b/diskutil.py
+@@ -433,7 +433,7 @@ def getHumanDiskName(disk):
+         name = getMdDeviceName(disk)
+         # mdadm may append an _ followed by a number (e.g. d0_0) to prevent
+         # name collisions. Strip it if necessary.
+-        name = re.match("([^_]*)(_\d+)?$", name).group(1)
++        name = re.match(r"([^_]*)(_\d+)?$", name).group(1)
+         return 'RAID: %s(%s)' % (name, ','.join(dev[5:] for dev in getDeviceSlaves(disk)))
+ 
+     if disk.startswith('/dev/disk/by-id/'):
+diff --git a/netutil.py b/netutil.py
+index 285f50d..ecfe4e4 100644
+--- a/netutil.py
++++ b/netutil.py
+@@ -139,19 +139,19 @@ def valid_hostname(x, emptyValid=False, fqdn=False):
+     if emptyValid and x == '':
+         return True
+     if fqdn:
+-        return re.match('^[a-zA-Z0-9]([-a-zA-Z0-9]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([-a-zA-Z0-9]{0,61}[a-zA-Z0-9])?)*$', x) is not None
++        return re.match(r'^[a-zA-Z0-9]([-a-zA-Z0-9]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([-a-zA-Z0-9]{0,61}[a-zA-Z0-9])?)*$', x) is not None
+     else:
+-        return re.match('^[a-zA-Z0-9]([-a-zA-Z0-9]{0,61}[a-zA-Z0-9])?$', x) is not None
++        return re.match(r'^[a-zA-Z0-9]([-a-zA-Z0-9]{0,61}[a-zA-Z0-9])?$', x) is not None
+ 
+ def valid_vlan(vlan):
+-    if not re.match('^\d+$', vlan):
++    if not re.match(r'^\d+$', vlan):
+         return False
+     if int(vlan)<1 or int(vlan)>=4095:
+         return False
+     return True
+ 
+ def valid_ip_addr(addr):
+-    if not re.match('^\d+\.\d+\.\d+\.\d+$', addr):
++    if not re.match(r'^\d+\.\d+\.\d+\.\d+$', addr):
+         return False
+     els = addr.split('.')
+     if len(els) != 4:

@@ -82,7 +82,7 @@ index db75a95..f336137 100755
      if boot_console and not serial_console:
          serial_console = boot_console
 diff --git a/repository.py b/repository.py
-index 130da3f..6cdd4af 100644
+index 9cca7d8..168d37d 100644
 --- a/repository.py
 +++ b/repository.py
 @@ -246,6 +246,7 @@ class MainYumRepository(YumRepositoryWithInfo):
